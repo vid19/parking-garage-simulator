@@ -46,7 +46,9 @@ public final class ConcurrencyStressTest {
             StatsSnapshot s = sim.view().stats();
             System.out.printf("  %d walk-ins parked, %d departed, %d turned away, %d bookings (%d rejected), %d check-ins%n",
                     s.walkInsParked(), s.departed(), s.turnedAway(), bots.booked.get(), bots.rejected.get(), s.checkIns());
-            check.that(s.walkInsParked() > 100 && bots.booked.get() > 100, "enough traffic to be meaningful");
+            // The mix of walk-ins and bookings depends on machine speed, so check total traffic, not the balance.
+            check.that(s.walkInsParked() + s.checkIns() > 100 && bots.booked.get() + bots.rejected.get() > 1_000,
+                    "enough traffic to be meaningful");
             check.equal(0, violations.get(), "permits never exceeded FREE spots across " + checks.get() + " live checks");
             InvariantChecker.checkQuiescent(sim, check);
         }

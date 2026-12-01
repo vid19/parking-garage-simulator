@@ -49,6 +49,7 @@ final class ReservationBots {
             BookingResult r = sim.reserve(plate, spot, rnd.nextDouble(0, 20));
             if (!r.ok()) {
                 rejected.incrementAndGet();
+                backOff();
                 continue;
             }
             booked.incrementAndGet();
@@ -67,6 +68,19 @@ final class ReservationBots {
                     // no-show: leave it to expire
                 }
             }
+        }
+    }
+
+    /**
+     * Waits a moment after a rejected booking. Without this, bots on a fast machine retry millions of times
+     * a second and grab every freed spot before a walk-in car can, which starves the walk-in traffic.
+     */
+    private void backOff() {
+        try {
+            Thread.sleep(1);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            stop.set(true);
         }
     }
 
