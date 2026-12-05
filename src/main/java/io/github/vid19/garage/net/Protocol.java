@@ -21,9 +21,13 @@ public final class Protocol {
     /**
      * Deserializing untrusted bytes can run attacker-chosen code, so both ends only accept our own
      * classes plus the JDK basics records and lists need. Everything else is rejected.
+     *
+     * <p>Only per-object limits are used (nesting depth, array length). The stream-wide limits
+     * {@code maxrefs} and {@code maxbytes} count across the whole life of a connection, so a client that
+     * polls once a second would hit them after a few minutes and be disconnected.
      */
     public static final ObjectInputFilter FILTER = ObjectInputFilter.Config.createFilter(
-            "maxdepth=20;maxrefs=100000;maxbytes=10000000;"
+            "maxdepth=20;maxarray=100000;"
                     + "io.github.vid19.garage.net.*;io.github.vid19.garage.model.*;java.lang.*;java.util.*;!*");
 
     private Protocol() {
