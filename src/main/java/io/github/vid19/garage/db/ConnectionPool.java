@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * A tiny fixed-size JDBC connection pool built on a {@link BlockingQueue}: borrowing takes a connection
@@ -17,7 +18,7 @@ public final class ConnectionPool implements AutoCloseable {
     /** Derby SQLStates that mean "retry the whole transaction": deadlock and lock timeout. */
     private static final String DEADLOCK = "40001";
     private static final String LOCK_TIMEOUT = "40XL1";
-    private static final int MAX_ATTEMPTS = 3;
+    private static final int MAX_ATTEMPTS = 6;
 
     private final BlockingQueue<Connection> idle;
     private final List<Connection> all = new ArrayList<>();
@@ -55,12 +56,23 @@ public final class ConnectionPool implements AutoCloseable {
                 if (!retryable || attempt == MAX_ATTEMPTS) {
                     throw new DataAccessException("Transaction failed: " + e.getMessage(), e);
                 }
+                backOff(attempt);
             } catch (RuntimeException e) {
                 rollbackQuietly(c);
                 throw e;
             } finally {
                 idle.offer(c);
             }
+        }
+    }
+
+    /** Random, growing pause before a retry, so threads that collided do not collide again in lockstep. */
+    private static void backOff(int attempt) {
+        try {
+            Thread.sleep(ThreadLocalRandom.current().nextLong(1, 5L * attempt + 2));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DataAccessException("Interrupted while retrying a transaction", e);
         }
     }
 

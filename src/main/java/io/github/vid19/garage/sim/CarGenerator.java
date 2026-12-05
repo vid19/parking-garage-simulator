@@ -52,7 +52,11 @@ final class CarGenerator implements Runnable {
                         config.patienceMinutes() * (0.5 + rnd.nextDouble()),
                         rnd.nextDouble(config.minParkMinutes(), config.maxParkMinutes()));
                 if (!gateQueue.offer(car)) {
-                    service.turnAway(car); // the line is full, so the driver does not even join it
+                    try {
+                        service.turnAway(car); // the line is full, so the driver does not even join it
+                    } catch (RuntimeException e) {
+                        System.err.println("Arrival of " + car.plate() + " failed: " + e); // keep producing
+                    }
                 }
             }
         } catch (InterruptedException e) {

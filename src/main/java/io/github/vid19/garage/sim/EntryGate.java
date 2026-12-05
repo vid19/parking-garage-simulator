@@ -37,7 +37,13 @@ final class EntryGate implements Runnable {
     public void run() {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                admit(gateQueue.take());
+                Car car = gateQueue.take();
+                try {
+                    admit(car);
+                } catch (RuntimeException e) {
+                    // One car's failure must not take the whole gate down; log it and serve the next car.
+                    System.err.println("Gate failed on " + car.plate() + ": " + e);
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

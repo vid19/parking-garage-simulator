@@ -81,6 +81,11 @@ public final class Database implements AutoCloseable {
             Path abs = folder.toAbsolutePath();
             Files.createDirectories(abs.getParent());
             System.setProperty("derby.stream.error.file", abs.getParent().resolve("derby.log").toString());
+            // Hand out generated ids in blocks of 1000 instead of 100. Refilling the block briefly locks a
+            // Derby catalog row; under heavy concurrent inserts that refill was timing out.
+            if (System.getProperty("derby.language.sequence.preallocator") == null) {
+                System.setProperty("derby.language.sequence.preallocator", "1000");
+            }
             String url = "jdbc:derby:" + abs + ";create=true";
             Database db = new Database("jdbc:derby:" + abs, new ConnectionPool(url, POOL_SIZE));
             db.createSchemaIfMissing();

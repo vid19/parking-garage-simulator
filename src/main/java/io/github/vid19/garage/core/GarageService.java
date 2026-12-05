@@ -1,5 +1,6 @@
 package io.github.vid19.garage.core;
 
+import io.github.vid19.garage.db.DataAccessException;
 import io.github.vid19.garage.db.GarageRepository;
 import io.github.vid19.garage.model.BookingResult;
 import io.github.vid19.garage.model.Car;
@@ -81,7 +82,12 @@ public final class GarageService {
 
     public void turnAway(Car car) {
         double now = clock.now();
-        repo.recordTurnedAway(runId, car.plate(), car.arrivedAt(), now);
+        try {
+            repo.recordTurnedAway(runId, car.plate(), car.arrivedAt(), now);
+        } catch (DataAccessException e) {
+            // Only a history row; no spot changed hands, so losing it must not stop the arrival thread.
+            System.err.println("Could not record turned-away car " + car.plate() + ": " + e.getMessage());
+        }
         stats.turnedAway();
         events.publish(now, "%s gave up after %.0f min and drove away".formatted(car.plate(), now - car.arrivedAt()));
     }
